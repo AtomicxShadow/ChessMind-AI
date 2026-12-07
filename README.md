@@ -10,15 +10,19 @@ An Android chess companion combining a locally running Stockfish engine with an 
 - **Local engine:** run Stockfish on-device; show evaluations, principal variations and MultiPV candidates.
 - **AI explanations:** send verified engine output and position context to a language model for clear explanations.
 
+## Interface
+
+The current Compose UI includes a dark charcoal and gold visual system, bottom navigation, home dashboard, live tournaments, game library, analysis-board prototype, AI coach screen and provider settings. Sample tournament/game content is clearly marked as planned or placeholder; no live data is fabricated.
+
 ## AI provider settings
 
-The app includes a settings screen for separate Gemini, DeepSeek, Groq and custom OpenAI-compatible provider credentials. User-entered values are encrypted locally with AES/GCM using an Android Keystore-protected key. Provider API transport, connectivity tests, model fallback and server-side proxy support are not yet implemented. Never commit real API keys to the repository. For production multi-device use, route requests through a secure backend rather than exposing credentials.
+The app includes separate Gemini, DeepSeek, Groq and custom OpenAI-compatible credential fields. User-entered values are encrypted locally with AES/GCM using an Android Keystore-protected key. Provider API transport, connectivity tests, model fallback and server-side proxy support are not yet implemented. Never commit real API keys to the repository.
 
 ## Architecture
 
 - Android app: Kotlin + Jetpack Compose
-- Chess rules and PGN/FEN: dedicated chess-rules layer
-- Engine: Stockfish via UCI, integrated locally (JNI/native process to be selected after device profiling)
+- Chess rules and PGN/FEN: dedicated chess-rules layer (planned)
+- Engine: Stockfish via UCI, integrated locally (planned)
 - Persistence: Room (planned)
 - Online services: provider-specific adapters (planned)
 - AI: provider adapter layer (planned)
@@ -34,7 +38,7 @@ The app includes a settings screen for separate Gemini, DeepSeek, Groq and custo
 
 ## Status
 
-Initial Android foundation with provider-settings UI and encrypted local credential storage. Provider API clients, connectivity testing, AI chat, Stockfish integration, broadcast feeds and automated tests remain to be implemented. This repository has not yet been verified through a successful Android build.
+The current version is a UI foundation and interaction prototype. Live feeds, account imports, legal move handling, Stockfish, AI chat and automated tests remain to be implemented. This repository has not yet been verified through a successful Android build.
 
 ## Build
 
