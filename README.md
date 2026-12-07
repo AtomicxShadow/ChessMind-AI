@@ -21,7 +21,7 @@ The app includes separate Gemini, DeepSeek, Groq and custom OpenAI-compatible cr
 ## Architecture
 
 - Android app: Kotlin + Jetpack Compose
-- Chess rules and PGN/FEN: dedicated chess-rules layer (planned)
+- Chess rules and PGN/FEN: Chesslib integration for legal move generation and FEN positions
 - Engine: Stockfish via UCI, integrated locally (planned)
 - Persistence: Room (planned)
 - Online services: provider-specific adapters (planned)
@@ -38,7 +38,7 @@ The app includes separate Gemini, DeepSeek, Groq and custom OpenAI-compatible cr
 
 ## Status
 
-The current version is a UI foundation and interaction prototype. Live feeds, account imports, legal move handling, Stockfish, AI chat and automated tests remain to be implemented. This repository has not yet been verified through a successful Android build.
+The analysis board now supports legal move selection, captures, check/checkmate/stalemate detection, castling, en passant, FEN display, move history and undo through Chesslib. Promotion currently selects the first legal promotion option automatically. Live feeds, account imports, Stockfish, AI chat and automated tests remain to be implemented. The board currently uses Unicode piece glyphs while the supplied custom piece artwork is being prepared for Android resources. This repository has not yet been verified through a successful Android build.
 
 ## Build
 
