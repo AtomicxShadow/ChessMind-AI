@@ -14,6 +14,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+private val WebGold = Color(0xFFD6B46A)
+private val WebPanel = Color(0xFF1B1D22)
+private val WebCream = Color(0xFFF4F0E6)
+private val WebMuted = Color(0xFFAAA7A0)
+
 @Composable
 actual fun PlatformAnalysisBoard() {
     val start = listOf(
@@ -26,10 +31,10 @@ actual fun PlatformAnalysisBoard() {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("WEB TAHTA ÖNİZLEMESİ", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                Text("Başlangıç pozisyonu", color = Cream, fontWeight = FontWeight.SemiBold)
+                Text("WEB TAHTA ÖNİZLEMESİ", color = WebGold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text("Başlangıç pozisyonu", color = WebCream, fontWeight = FontWeight.SemiBold)
             }
-            Text("GÖRSEL", color = Gold, fontSize = 9.sp)
+            Text("GÖRSEL", color = WebGold, fontSize = 9.sp)
         }
         Column(Modifier.fillMaxWidth().aspectRatio(1f).background(Color(0xFF82976A), RoundedCornerShape(5.dp)).padding(2.dp)) {
             for (rank in 0..7) {
@@ -52,12 +57,9 @@ actual fun PlatformAnalysisBoard() {
                 }
             }
         }
-        Surface(color = Panel, shape = RoundedCornerShape(12.dp)) {
-            Text(
-                selected?.let { "Seçili kare: $it" } ?: "Bir kareye dokunarak seçebilirsin.",
-                Modifier.fillMaxWidth().padding(12.dp), color = Muted, fontSize = 11.sp
-            )
+        Surface(color = WebPanel, shape = RoundedCornerShape(12.dp)) {
+            Text(selected?.let { "Seçili kare: $it" } ?: "Bir kareye dokunarak seçebilirsin.", Modifier.fillMaxWidth().padding(12.dp), color = WebMuted, fontSize = 11.sp)
         }
-        Text("Web sürümü ortak ekran tasarımını gösterir. Hamle kuralları ve motor bağlantısı web hedefi için ayrıca uyarlanacak.", color = Muted, fontSize = 10.sp)
+        Text("Web önizlemesi ortak ekran tasarımını gösterir. Hamle kuralları ve motor bağlantısı web hedefi için ayrıca uyarlanacak.", color = WebMuted, fontSize = 10.sp)
     }
 }
