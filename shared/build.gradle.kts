@@ -20,6 +20,9 @@ kotlin {
             implementation(compose.material3)
             implementation(compose.ui)
         }
+        androidMain.dependencies {
+            implementation("com.github.bhlangonijr:chesslib:1.3.7")
+        }
     }
 }
 
