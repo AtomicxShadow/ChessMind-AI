@@ -1,45 +1,36 @@
 # ChessMind AI
 
-An Android chess companion combining a locally running Stockfish engine with an online AI coach.
+ChessMind AI is a dark charcoal and gold chess companion. The repository is being migrated to a shared Kotlin + Compose Multiplatform UI so Android and browser targets use the same screen components.
 
-## Product goals
+## Shared UI branch
 
-- **Live AI commentary:** follow accessible live tournament broadcasts and ask questions about the latest move.
-- **Interactive analysis board:** explore legal variations without changing the source game.
-- **Game archive review:** import public Chess.com and Lichess games where permitted by their APIs and terms.
-- **Local engine:** run Stockfish on-device; show evaluations, principal variations and MultiPV candidates.
-- **AI explanations:** send verified engine output and position context to a language model for clear explanations.
+Work in progress: `feature/shared-compose-web`.
 
-## Interface
-
-The current Compose UI includes a dark charcoal and gold visual system, bottom navigation, home dashboard, live tournaments, game library, analysis-board prototype, AI coach screen and provider settings. Sample tournament/game content is clearly marked as planned or placeholder; no live data is fabricated.
-
-## AI provider settings
-
-The app includes separate Gemini, DeepSeek, Groq and custom OpenAI-compatible credential fields. User-entered values are encrypted locally with AES/GCM using an Android Keystore-protected key. Provider API transport, connectivity tests, model fallback and server-side proxy support are not yet implemented. Never commit real API keys to the repository.
-
-## Architecture
-
-- Android app: Kotlin + Jetpack Compose
-- Chess rules and PGN/FEN: Chesslib integration for legal move generation and FEN positions
-- Engine: Stockfish via UCI, integrated locally (planned)
-- Persistence: Room (planned)
-- Online services: provider-specific adapters (planned)
-- AI: provider adapter layer (planned)
-
-## Development principles
-
-1. Never invent engine evaluations or best moves.
-2. Validate every move against the chess-rules implementation.
-3. Keep live broadcast state separate from user analysis variations.
-4. Respect Chess.com/Lichess API limits, access rules and broadcast licensing.
-5. Live move suggestions are disabled for a user's ongoing rated games; coaching is for broadcasts, completed games and independent analysis.
-6. Keep user API credentials out of source control, logs and analytics.
-
-## Status
-
-The analysis board now supports legal move selection, captures, check/checkmate/stalemate detection, castling, en passant, FEN display, move history and undo through Chesslib. Promotion currently uses the first legal promotion option; a dedicated promotion picker is still needed. Live feeds, account imports, Stockfish, AI chat and automated tests remain to be implemented. The board currently uses Unicode piece glyphs while the supplied custom piece artwork is being prepared for Android resources. This repository has not yet been verified through a successful Android build.
+- `shared`: shared Compose screens, navigation, theme, settings UI and shared app entry composable.
+- `app`: Android launcher and Android Keystore-backed API-key storage.
+- `webApp`: Kotlin/Wasm browser preview using the same `ChessMindApp` composable.
+- Android analysis board uses Chesslib legal move validation.
+- Browser analysis board currently previews the board layout and square selection only; full chess rules and Stockfish are not yet available in the browser target.
 
 ## Build
 
-Open the project in a recent Android Studio version with JDK 17 and Android SDK installed. The Gradle configuration uses the Android Gradle Plugin and Kotlin Compose plugin declared in the root build files.
+Requires JDK 17, Android SDK (for Android), and Gradle 8.9.
+
+```bash
+gradle :app:assembleDebug
+gradle :webApp:wasmJsBrowserDistribution
+```
+
+The GitHub Actions workflow builds both targets and uploads artifacts when successful.
+
+## Security
+
+Android API keys remain encrypted with Android Keystore. The browser preview deliberately does not save API keys in browser storage and does not send them to a server.
+
+## Current implementation status
+
+- Shared Compose screens: home, live tournaments placeholder, games placeholder, analysis, AI coach, provider settings.
+- Android board: chesslib legal moves, check/checkmate/stalemate status, undo and reset.
+- Web: shared UI rendering and visual board preview.
+- Not yet implemented: live tournament feed, Chess.com/Lichess imports, Stockfish 19 integration, AI provider requests, chat responses, web chess rules engine, dedicated promotion picker.
+- Android and Web builds must pass CI before this migration is considered verified.
