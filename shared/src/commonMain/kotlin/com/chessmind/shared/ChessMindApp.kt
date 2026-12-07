@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -131,47 +132,155 @@ private fun InfoCard(title: String, subtitle: String, tag: String = "") {
 @Composable
 private fun Home(onSettings: () -> Unit, navigate: (AppTab) -> Unit) {
     Page {
-        PageHeader("ChessMind AI", "Satranç merkeziniz") {
-            TextButton(onClick = onSettings) { Text("⚙ Ayarlar", color = Gold) }
-        }
-        Surface(color = Panel, shape = RoundedCornerShape(22.dp)) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("OYUNUN HER ANINI ANLA", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
-                        Text("Bir hamleden fazlası.", color = Cream, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Text("♟", color = Gold, fontSize = 48.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                color = Color(0xFF30291D),
+                shape = RoundedCornerShape(13.dp),
+                modifier = Modifier.size(43.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("♟", color = Gold, fontSize = 25.sp)
                 }
-                Text("Canlı turnuva yorumları, derin analiz ve kişisel AI koçun tek yerde.", color = Muted, fontSize = 13.sp)
-                Button(onClick = { navigate(AppTab.LIVE) }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Bg)) {
-                    Text("Canlı maçları keşfet  →", fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(11.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("CHESSMIND", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+                Text("Satranç çalışma alanın", color = Muted, fontSize = 11.sp)
+            }
+            Surface(
+                onClick = onSettings,
+                color = Panel,
+                shape = RoundedCornerShape(13.dp),
+                modifier = Modifier.size(43.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("⚙", color = Cream, fontSize = 21.sp)
                 }
             }
         }
-        Heading("ÇALIŞMA ALANI", "Hızlı erişim")
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile("Canlı maçlar", "Turnuva yayınları", "◉", Modifier.weight(1f)) { navigate(AppTab.LIVE) }
-            Tile("Analiz tahtası", "Pozisyon incele", "▦", Modifier.weight(1f)) { navigate(AppTab.ANALYSIS) }
+
+        Column(
+            Modifier.fillMaxWidth().padding(top = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text("HOŞ GELDİN", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp)
+            Text("Oyununun kontrolü\nsende olsun.", color = Cream, fontSize = 29.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
+            Text("Analiz et, keşfet ve her partiden yeni bir şey öğren.", color = Muted, fontSize = 13.sp)
+        }
+
+        Surface(
+            color = Panel,
+            shape = RoundedCornerShape(22.dp),
+            modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF51432A), RoundedCornerShape(22.dp))
+        ) {
+            Box {
+                Box(
+                    Modifier.align(Alignment.TopEnd).size(130.dp)
+                        .background(
+                            Brush.linearGradient(listOf(Color(0x553F3523), Color.Transparent)),
+                            RoundedCornerShape(bottomStart = 100.dp)
+                        )
+                )
+                Column(
+                    Modifier.fillMaxWidth().padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(color = Color(0xFF332B1D), shape = RoundedCornerShape(8.dp)) {
+                            Text("  ♛  ANALİZ & GELİŞİM  ", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 7.dp))
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Text("01 / 05", color = Muted, fontSize = 10.sp)
+                    }
+                    Text("Her hamlenin\nbir nedeni var.", color = Cream, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
+                    Text("Tahtayı incele, kritik fikirleri keşfet ve satranç anlayışını geliştir.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+                    Button(
+                        onClick = { navigate(AppTab.ANALYSIS) },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Bg),
+                        contentPadding = PaddingValues(horizontal = 17.dp, vertical = 11.dp)
+                    ) {
+                        Text("Analiz tahtasını aç  →", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("ÇALIŞMA ALANI", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
+                Text("Nereye geçiyoruz?", color = Cream, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            }
+            Text("4 MODÜL", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile("Oyun arşivi", "Geçmiş maçların", "♟", Modifier.weight(1f)) { navigate(AppTab.GAMES) }
-            Tile("AI koç", "Sorularını sor", "✦", Modifier.weight(1f)) { navigate(AppTab.COACH) }
+            Tile("Canlı maçlar", "Turnuvaları takip et", "◉", "CANLI", Modifier.weight(1f)) { navigate(AppTab.LIVE) }
+            Tile("Analiz tahtası", "Pozisyonu incele", "▦", "STOCKFISH", Modifier.weight(1f)) { navigate(AppTab.ANALYSIS) }
         }
-        Heading("SİSTEM", "ChessMind bileşenleri")
-        InfoCard("Stockfish 19", "Yerel analiz motoru", "LOCAL")
-        InfoCard("AI sağlayıcıları", "Gemini · DeepSeek · Groq", "AYARLANABİLİR")
-        InfoCard("Canlı turnuvalar", "Gerçek veri bağlantısı geliştirilecek", "PLANLANDI")
-        Text("Ortak Compose arayüzü · Örnek içerikler gerçek maç verisi değildir.", color = Muted, fontSize = 10.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile("Oyun arşivi", "Geçmiş partilerin", "♟", "CHESS.COM", Modifier.weight(1f)) { navigate(AppTab.GAMES) }
+            Tile("AI koç", "Satranç soruların", "✦", "AI ASİSTAN", Modifier.weight(1f)) { navigate(AppTab.COACH) }
+        }
+
+        Column(
+            Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(17.dp)).padding(15.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("SİSTEM DURUMU", color = Cream, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("BİLGİ", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            }
+            StatusLine("Stockfish 19", "Yerel motor entegrasyonu", "HAZIRLIKTA")
+            Divider(color = Color(0xFF34363B))
+            StatusLine("AI sağlayıcıları", "Gemini · DeepSeek · Groq", "AYARLANABİLİR")
+            Divider(color = Color(0xFF34363B))
+            StatusLine("Canlı turnuvalar", "Veri bağlantısı bekleniyor", "GELİŞTİRİLİYOR")
+        }
+        Text("ChessMind AI  •  Ortak Compose arayüzü", color = Muted, fontSize = 10.sp, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
+
 @Composable
-private fun Tile(title: String, subtitle: String, glyph: String, modifier: Modifier = Modifier, click: () -> Unit) {
-    Surface(modifier.clickable(onClick = click), color = Panel, shape = RoundedCornerShape(17.dp)) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(glyph, color = Gold, fontSize = 25.sp)
-            Text(title, color = Cream, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-            Text(subtitle, color = Muted, fontSize = 10.sp)
+private fun StatusLine(title: String, detail: String, status: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, color = Cream, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(detail, color = Muted, fontSize = 10.sp)
+        }
+        Text(status, color = Gold, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun Tile(
+    title: String,
+    subtitle: String,
+    glyph: String,
+    tag: String,
+    modifier: Modifier = Modifier,
+    click: () -> Unit
+) {
+    Surface(
+        onClick = click,
+        color = Panel,
+        shape = RoundedCornerShape(17.dp),
+        modifier = modifier.border(1.dp, Color(0xFF303238), RoundedCornerShape(17.dp))
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(13.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(color = Color(0xFF30291D), shape = RoundedCornerShape(10.dp), modifier = Modifier.size(36.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(glyph, color = Gold, fontSize = 20.sp)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Text(tag, color = Gold, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+            }
+            Text(title, color = Cream, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(subtitle, color = Muted, fontSize = 10.sp, lineHeight = 14.sp)
         }
     }
 }
