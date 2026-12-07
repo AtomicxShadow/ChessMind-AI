@@ -8,7 +8,10 @@ pluginManagement {
 }
 
 dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    // Kotlin/Wasm adds the Binaryen distribution repository during task setup.
+    // PREFER_PROJECT allows that tool-managed repository while keeping the
+    // repositories declared here available as defaults.
+    repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
     repositories {
         google()
         mavenCentral()
