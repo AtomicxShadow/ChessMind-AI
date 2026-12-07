@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,177 +21,311 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val Gold = Color(0xFFD6B46A)
-private val Background = Color(0xFF101114)
+private val Bg = Color(0xFF101114)
 private val Panel = Color(0xFF1B1D22)
+private val Panel2 = Color(0xFF25272D)
 private val Muted = Color(0xFFAAA7A0)
+private val Cream = Color(0xFFF4F0E6)
 
-private enum class AiProvider(val title: String, val defaultModel: String) {
+private enum class Provider(val label: String, val model: String) {
     GEMINI("Google Gemini", "gemini-2.5-flash"),
     DEEPSEEK("DeepSeek", "deepseek-chat"),
     GROQ("Groq", "llama-3.3-70b-versatile"),
     CUSTOM("Özel OpenAI uyumlu API", "")
 }
+private enum class Tab(val label: String, val icon: String) {
+    HOME("Ana Sayfa", "⌂"), LIVE("Canlı", "◉"), GAMES("Oyunlar", "♟"),
+    ANALYSIS("Analiz", "▦"), COACH("AI Koç", "✦")
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val keyStore = SecureApiKeyStore(applicationContext)
+        val store = SecureApiKeyStore(applicationContext)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(
-                primary = Gold,
-                background = Background,
-                surface = Panel,
-                onBackground = Color(0xFFF4F0E6),
-                onSurface = Color(0xFFF4F0E6)
-            )) {
-                ChessMindHome(keyStore)
-            }
+                primary = Gold, secondary = Gold, background = Bg, surface = Panel,
+                onBackground = Cream, onSurface = Cream, onPrimary = Bg
+            )) { ChessMindApp(store) }
         }
     }
 }
 
 @Composable
-private fun ChessMindHome(keyStore: SecureApiKeyStore) {
-    var settingsOpen by remember { mutableStateOf(false) }
-    Surface(Modifier.fillMaxSize(), color = Background) {
-        if (settingsOpen) {
-            AiSettingsScreen(keyStore, onBack = { settingsOpen = false })
-        } else {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("CHESSMIND", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                        Text("AI", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                    }
-                    TextButton(onClick = { settingsOpen = true }) {
-                        Text("⚙ Ayarlar", color = Gold)
+private fun ChessMindApp(store: SecureApiKeyStore) {
+    var tab by remember { mutableStateOf(Tab.HOME) }
+    var settings by remember { mutableStateOf(false) }
+    Surface(Modifier.fillMaxSize(), color = Bg) {
+        if (settings) AiSettings(store) { settings = false }
+        else Scaffold(
+            containerColor = Bg,
+            bottomBar = {
+                NavigationBar(containerColor = Panel) {
+                    Tab.entries.forEach { item ->
+                        NavigationBarItem(
+                            selected = tab == item, onClick = { tab = item },
+                            icon = { Text(item.icon, color = if (tab == item) Gold else Muted, fontSize = 20.sp) },
+                            label = { Text(item.label, fontSize = 10.sp) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Gold, selectedTextColor = Gold,
+                                indicatorColor = Color(0xFF383226),
+                                unselectedIconColor = Muted, unselectedTextColor = Muted
+                            )
+                        )
                     }
                 }
-                Text("Satranç, sadece hamlelerden ibaret değil.", color = Color(0xFFD8D5CD), fontSize = 17.sp, fontWeight = FontWeight.Medium)
-                FeatureCard("Canlı Maçlar", "Turnuvaları izle, hamleleri AI koçla yorumla.", "LIVE")
-                FeatureCard("Oyunlarım", "Chess.com ve Lichess oyun arşivini incele.", "GAMES")
-                FeatureCard("Analiz Tahtası", "Kendi varyantlarını oluştur ve Stockfish ile incele.", "ANALYSIS")
-                FeatureCard("AI Koç", "Pozisyon hakkında doğal dille soru sor.", "COACH")
-                Text("Geliştirme sürümü · AI sağlayıcı ayarları hazırlanıyor.", color = Muted, fontSize = 11.sp)
+            }
+        ) { inset ->
+            Box(Modifier.fillMaxSize().padding(inset)) {
+                when (tab) {
+                    Tab.HOME -> Home({ settings = true }, { tab = it })
+                    Tab.LIVE -> Live()
+                    Tab.GAMES -> Games()
+                    Tab.ANALYSIS -> Analysis()
+                    Tab.COACH -> Coach()
+                }
             }
         }
     }
 }
 
 @Composable
-private fun AiSettingsScreen(keyStore: SecureApiKeyStore, onBack: () -> Unit) {
-    var provider by remember { mutableStateOf(AiProvider.GEMINI) }
-    var apiKey by remember { mutableStateOf("") }
-    var model by remember { mutableStateOf(AiProvider.GEMINI.defaultModel) }
-    var showKey by remember { mutableStateOf(false) }
-    var savedMessage by remember { mutableStateOf("") }
-    var menuExpanded by remember { mutableStateOf(false) }
-
-    LaunchedEffect(provider) {
-        apiKey = keyStore.get(provider.name).orEmpty()
-        model = keyStore.get(provider.name + "_MODEL") ?: provider.defaultModel
-        savedMessage = if (apiKey.isNotBlank()) "Bu sağlayıcı için kayıtlı anahtar bulundu." else ""
-    }
-
+private fun Page(content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(15.dp), content = content
+    )
+}
+@Composable
+private fun PageHeader(kicker: String, title: String, action: (@Composable () -> Unit)? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(kicker.uppercase(), color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+            Text(title, color = Cream, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        }
+        action?.invoke()
+    }
+}
+@Composable
+private fun Heading(kicker: String, title: String) {
+    Column {
+        Text(kicker, color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        Text(title, color = Cream, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+    }
+}
+@Composable
+private fun InfoCard(title: String, subtitle: String, tag: String = "") {
+    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, color = Cream, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = Muted, fontSize = 11.sp)
+        }
+        if (tag.isNotBlank()) Text(tag, color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+    }
+}
+@Composable
+private fun Home(onSettings: () -> Unit, navigate: (Tab) -> Unit) {
+    Page {
+        PageHeader("ChessMind AI", "Satranç merkeziniz") {
+            TextButton(onClick = onSettings) { Text("⚙ Ayarlar", color = Gold) }
+        }
+        Surface(color = Panel, shape = RoundedCornerShape(22.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("OYUNUN HER ANINI ANLA", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+                        Text("Bir hamleden fazlası.", color = Cream, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text("♟", color = Gold, fontSize = 48.sp)
+                }
+                Text("Canlı turnuva yorumları, derin analiz ve kişisel AI koçun tek yerde.", color = Muted, fontSize = 13.sp)
+                Button(onClick = { navigate(Tab.LIVE) }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Bg)) {
+                    Text("Canlı maçları keşfet  →", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Heading("ÇALIŞMA ALANI", "Hızlı erişim")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile("Canlı maçlar", "Turnuva yayınları", "◉", Modifier.weight(1f)) { navigate(Tab.LIVE) }
+            Tile("Analiz tahtası", "Pozisyon incele", "▦", Modifier.weight(1f)) { navigate(Tab.ANALYSIS) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile("Oyun arşivi", "Geçmiş maçların", "♟", Modifier.weight(1f)) { navigate(Tab.GAMES) }
+            Tile("AI koç", "Sorularını sor", "✦", Modifier.weight(1f)) { navigate(Tab.COACH) }
+        }
+        Heading("SİSTEM", "ChessMind bileşenleri")
+        InfoCard("Stockfish 19", "Yerel analiz motoru", "LOCAL")
+        InfoCard("AI sağlayıcıları", "Gemini · DeepSeek · Groq", "AYARLANABİLİR")
+        InfoCard("Canlı turnuvalar", "Gerçek veri bağlantısı geliştirilecek", "PLANLANDI")
+        Text("Arayüz prototipi · Örnek içerikler gerçek maç verisi değildir.", color = Muted, fontSize = 10.sp)
+    }
+}
+@Composable
+private fun Tile(title: String, subtitle: String, icon: String, modifier: Modifier = Modifier, click: () -> Unit) {
+    Surface(modifier.clickable(onClick = click), color = Panel, shape = RoundedCornerShape(17.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(icon, color = Gold, fontSize = 25.sp)
+            Text(title, color = Cream, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Text(subtitle, color = Muted, fontSize = 10.sp)
+        }
+    }
+}
+@Composable
+private fun Live() {
+    Page {
+        PageHeader("CANLI MERKEZ", "Turnuvalar")
+        Surface(color = Panel, shape = RoundedCornerShape(17.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("CANLI YAYINLAR", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Satranç dünyasından maçları tek ekranda takip et.", color = Cream, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("Turnuva veri sağlayıcısı henüz bağlanmadı. Gerçek yayınlar bağlantı hazır olduğunda burada görünecek.", color = Muted, fontSize = 12.sp)
+            }
+        }
+        Heading("KEŞFET", "Turnuva kategorileri")
+        InfoCard("Dünya Şampiyonası", "Klasik ve hızlı formatlar", "YAKINDA")
+        InfoCard("Adaylar Turnuvası", "Şampiyonluk adayları", "YAKINDA")
+        InfoCard("Diğer canlı turnuvalar", "Erişilebilir yayınlar", "YAKINDA")
+        Heading("MAÇ DENEYİMİ", "Maç ekranında olacaklar")
+        InfoCard("Canlı satranç tahtası", "Hamle geldikçe otomatik güncelleme", "PLAN")
+        InfoCard("Otomatik AI yorumları", "Önemli hamlelerin açıklaması", "PLAN")
+        InfoCard("Maça özel sohbet", "Pozisyon hakkında soru sor", "PLAN")
+    }
+}
+@Composable
+private fun Games() {
+    Page {
+        PageHeader("OYUN KÜTÜPHANESİ", "Oyunlarım")
+        Text("Chess.com veya Lichess hesabını bağlayarak oyun arşivini incele.", color = Muted, fontSize = 13.sp)
+        InfoCard("Chess.com", "Kullanıcı adıyla herkese açık oyunları getir", "BAĞLANACAK")
+        InfoCard("Lichess", "Oyun geçmişini ve PGN kayıtlarını getir", "BAĞLANACAK")
+        Heading("İNCELEME ARAÇLARI", "Her oyundan öğren")
+        InfoCard("Oyun analizi", "Hamle kalitesi ve kritik anlar")
+        InfoCard("Hamle sınıflandırma", "En iyi · İyi · Hata · Kaçırılan fırsat")
+        Text("Hesap bağlantıları henüz etkin değil. Bu ekran arayüz taslağıdır.", color = Muted, fontSize = 10.sp)
+    }
+}
+@Composable
+private fun Analysis() {
+    var selected by remember { mutableStateOf("e4") }
+    val board = listOf(
+        listOf("♜","♞","♝","♛","♚","♝","♞","♜"),
+        listOf("♟","♟","♟","♟","♟","♟","♟","♟"),
+        listOf("","","","","","","",""), listOf("","","","","","","",""),
+        listOf("","","","","","","",""), listOf("","","","","","","",""),
+        listOf("♙","♙","♙","♙","♙","♙","♙","♙"),
+        listOf("♖","♘","♗","♕","♔","♗","♘","♖")
+    )
+    Page {
+        PageHeader("STOCKFISH ANALİZİ", "Analiz tahtası")
+        Text("Başlangıç pozisyonu", color = Cream, fontWeight = FontWeight.SemiBold)
+        Column(Modifier.fillMaxWidth().aspectRatio(1f).background(Panel, RoundedCornerShape(8.dp)).padding(3.dp)) {
+            board.forEachIndexed { r, rank ->
+                Row(Modifier.weight(1f)) {
+                    rank.forEachIndexed { c, piece ->
+                        val square = "${'a' + c}${8 - r}"
+                        val light = (r + c) % 2 == 0
+                        Box(
+                            Modifier.weight(1f).fillMaxHeight()
+                                .background(if (selected == square) Color(0xFF9B824A) else if (light) Color(0xFFE3D8C3) else Color(0xFF806B53))
+                                .clickable { selected = square },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (piece.isNotEmpty()) Text(piece, color = if (piece in listOf("♙","♖","♘","♗","♕","♔")) Color(0xFFF9F6EF) else Color(0xFF171717), fontSize = 26.sp)
+                        }
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { selected = "e4" }, modifier = Modifier.weight(1f)) { Text("Sıfırla", color = Gold) }
+            Button(onClick = {}, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Bg)) { Text("Analiz et") }
+        }
+        Surface(color = Panel, shape = RoundedCornerShape(14.dp)) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("MOTOR DEĞERLENDİRMESİ", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text("Motor henüz bağlanmadı", color = Cream, fontWeight = FontWeight.SemiBold)
+                Text("Seçili kare: $selected · Tahta şu anda görsel prototiptir; hamle kuralları ve Stockfish bağlantısı eklenecek.", color = Muted, fontSize = 11.sp)
+            }
+        }
+    }
+}
+@Composable
+private fun Coach() {
+    var question by remember { mutableStateOf("") }
+    Page {
+        PageHeader("KİŞİSEL SATRANÇ ASİSTANI", "AI Koç")
+        Surface(color = Panel, shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("✦  HAMLELERİN ARKASINDAKİ FİKRİ KEŞFET", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Bir pozisyonu anlamak için doğru soruyu sor.", color = Cream, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("AI koç; Stockfish değerlendirmesi, aday hamleler ve oyun bağlamıyla desteklenecek.", color = Muted, fontSize = 12.sp)
+            }
+        }
+        Heading("ÖRNEK SORULAR", "Neler sorabilirsin?")
+        listOf("Bu hamlenin amacı ne?", "Rakibin tehdidi nedir?", "Hangi taşım kötü konumda?", "Bu pozisyonda planım ne olmalı?").forEach {
+            Row(Modifier.fillMaxWidth().background(Panel2, RoundedCornerShape(12.dp)).padding(13.dp)) {
+                Text("✦", color = Gold); Spacer(Modifier.width(10.dp)); Text(it, color = Cream, fontSize = 13.sp)
+            }
+        }
+        OutlinedTextField(question, { question = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Satranç hakkında bir şey sor...") }, minLines = 2)
+        Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Bg)) { Text("AI koça gönder  →") }
+        Text("Sohbet, gerçek AI bağlantısı eklendiğinde etkinleştirilecek.", color = Muted, fontSize = 10.sp)
+    }
+}
+@Composable
+private fun AiSettings(store: SecureApiKeyStore, onBack: () -> Unit) {
+    var provider by remember { mutableStateOf(Provider.GEMINI) }
+    var key by remember { mutableStateOf("") }
+    var model by remember { mutableStateOf(Provider.GEMINI.model) }
+    var reveal by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var menu by remember { mutableStateOf(false) }
+    LaunchedEffect(provider) {
+        key = store.get(provider.name).orEmpty()
+        model = store.get(provider.name + "_MODEL") ?: provider.model
+        message = if (key.isNotBlank()) "Kayıtlı anahtar bulundu." else ""
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("← Geri", color = Gold) }
-            Spacer(Modifier.width(8.dp))
-            Text("Yapay Zekâ Ayarları", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text("Yapay Zekâ Ayarları", color = Cream, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         }
         Text("Her sağlayıcının API anahtarını ayrı ayrı kaydedebilirsin. Anahtarlar bu cihazda şifrelenerek saklanır.", color = Muted, fontSize = 13.sp)
         Text("AI sağlayıcısı", color = Gold, fontWeight = FontWeight.SemiBold)
         Box {
-            OutlinedButton(onClick = { menuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(provider.title, modifier = Modifier.weight(1f), color = Color.White)
-                Text("⌄", color = Gold)
+            OutlinedButton(onClick = { menu = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(provider.label, Modifier.weight(1f), color = Cream); Text("⌄", color = Gold)
             }
-            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                AiProvider.entries.forEach { item ->
-                    DropdownMenuItem(text = { Text(item.title) }, onClick = {
-                        provider = item
-                        menuExpanded = false
-                    })
-                }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                Provider.entries.forEach { item -> DropdownMenuItem(text = { Text(item.label) }, onClick = { provider = item; menu = false }) }
             }
         }
         Text("API token", color = Gold, fontWeight = FontWeight.SemiBold)
         OutlinedTextField(
-            value = apiKey,
-            onValueChange = { apiKey = it; savedMessage = "" },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("API anahtarını buraya yapıştır") },
-            singleLine = true,
-            visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
-            trailingIcon = {
-                TextButton(onClick = { showKey = !showKey }) {
-                    Text(if (showKey) "Gizle" else "Göster", color = Gold)
-                }
-            }
+            key, { key = it; message = "" }, modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("API anahtarını buraya yapıştır") }, singleLine = true,
+            visualTransformation = if (reveal) VisualTransformation.None else PasswordVisualTransformation(),
+            trailingIcon = { TextButton(onClick = { reveal = !reveal }) { Text(if (reveal) "Gizle" else "Göster", color = Gold) } }
         )
         Text("Model adı", color = Gold, fontWeight = FontWeight.SemiBold)
-        OutlinedTextField(
-            value = model,
-            onValueChange = { model = it },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            placeholder = { Text("Model kimliği") }
-        )
-        Button(
-            onClick = {
-                if (apiKey.isBlank()) {
-                    savedMessage = "Önce bir API anahtarı gir."
-                } else {
-                    try {
-                        keyStore.put(provider.name, apiKey.trim())
-                        keyStore.put(provider.name + "_MODEL", model.trim())
-                        savedMessage = "Anahtar bu cihaza şifreli olarak kaydedildi."
-                    } catch (error: Exception) {
-                        savedMessage = "Kaydedilemedi. Cihazın güvenli depolamasını kontrol et."
-                    }
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Background)
-        ) { Text("Kaydet", fontWeight = FontWeight.Bold) }
-        OutlinedButton(
-            onClick = {
-                keyStore.remove(provider.name)
-                keyStore.remove(provider.name + "_MODEL")
-                apiKey = ""
-                savedMessage = "Bu sağlayıcının kayıtlı anahtarı silindi."
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Bu sağlayıcının anahtarını sil", color = Color(0xFFFFB4AB)) }
-        if (savedMessage.isNotBlank()) {
-            Text(savedMessage, color = if (savedMessage.contains("silindi") || savedMessage.contains("kaydedildi") || savedMessage.contains("bulundu")) Gold else Color(0xFFFFB4AB), fontSize = 12.sp)
-        }
+        OutlinedTextField(model, { model = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Model kimliği") })
+        Button(onClick = {
+            if (key.isBlank()) message = "Önce API anahtarı gir."
+            else try {
+                store.put(provider.name, key.trim()); store.put(provider.name + "_MODEL", model.trim())
+                message = "Anahtar şifreli olarak kaydedildi."
+            } catch (_: Exception) { message = "Kaydedilemedi. Güvenli depolamayı kontrol et." }
+        }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Bg)) { Text("Kaydet", fontWeight = FontWeight.Bold) }
+        OutlinedButton(onClick = {
+            store.remove(provider.name); store.remove(provider.name + "_MODEL"); key = ""; message = "Bu sağlayıcının anahtarı silindi."
+        }, modifier = Modifier.fillMaxWidth()) { Text("Bu sağlayıcının anahtarını sil", color = Color(0xFFFFB4AB)) }
+        if (message.isNotBlank()) Text(message, color = Gold, fontSize = 12.sp)
         Surface(color = Panel, shape = RoundedCornerShape(14.dp)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Güvenlik notu", color = Gold, fontWeight = FontWeight.Bold)
-                Text("API anahtarları Android Keystore tabanlı şifreleme ile yerel cihazda tutulur. Anahtarları GitHub'a veya başka kişilere gönderme. Uygulama silinirse kayıtlı anahtarlar da erişilemez hâle gelebilir.", color = Muted, fontSize = 12.sp)
+                Text("Güvenlik", color = Gold, fontWeight = FontWeight.Bold)
+                Text("API anahtarları Android Keystore tabanlı şifreleme ile yerel cihazda tutulur. Anahtarları GitHub'a veya başka kişilere gönderme. Uygulama silinirse anahtarlara erişim kaybolabilir.", color = Muted, fontSize = 12.sp)
             }
         }
-        Text("Bağlantı testi ve otomatik sağlayıcı değiştirme sonraki aşamada API istemcileri eklendiğinde etkinleştirilecek.", color = Muted, fontSize = 11.sp)
-    }
-}
-
-@Composable
-private fun FeatureCard(title: String, subtitle: String, tag: String) {
-    Row(
-        Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
-        }
-        Text(tag, color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text("Gerçek bağlantı testi ve otomatik sağlayıcı değiştirme, API istemcileri eklendiğinde etkinleşecek.", color = Muted, fontSize = 11.sp)
     }
 }
