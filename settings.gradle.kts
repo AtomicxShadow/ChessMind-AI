@@ -17,4 +17,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "ChessMindAI"
-include(":app")
+include(":app", ":shared", ":webApp")
