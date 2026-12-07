@@ -1,3 +1,4 @@
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import com.chessmind.shared.ApiKeyStore
 import com.chessmind.shared.ChessMindApp
@@ -10,6 +11,7 @@ private class BrowserPreviewKeyStore : ApiKeyStore {
     override fun remove(name: String) = Unit
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 fun main() {
     ComposeViewport(document.body!!) {
         ChessMindApp(store = BrowserPreviewKeyStore(), browserPreview = true)
