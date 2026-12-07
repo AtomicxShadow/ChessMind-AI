@@ -32,6 +32,11 @@ jobs:
           gradle-version: '8.9'
       - name: Android debug build
         run: gradle :app:assembleDebug
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: chessmind-android-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
       - name: Browser Wasm distribution
         run: gradle :webApp:wasmJsBrowserDistribution
       - name: Upload browser preview artifact
@@ -39,11 +44,6 @@ jobs:
         with:
           name: chessmind-web-preview
           path: webApp/build/dist/wasmJs/productionExecutable/
-      - name: Upload Android APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: chessmind-android-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
       - name: Upload Pages artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/feature/shared-compose-web'
         uses: actions/upload-pages-artifact@v3
