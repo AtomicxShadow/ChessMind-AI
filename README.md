@@ -38,7 +38,7 @@ The app includes separate Gemini, DeepSeek, Groq and custom OpenAI-compatible cr
 
 ## Status
 
-The analysis board now supports legal move selection, captures, check/checkmate/stalemate detection, castling, en passant, FEN display, move history and undo through Chesslib. Promotion currently selects the first legal promotion option automatically. Live feeds, account imports, Stockfish, AI chat and automated tests remain to be implemented. The board currently uses Unicode piece glyphs while the supplied custom piece artwork is being prepared for Android resources. This repository has not yet been verified through a successful Android build.
+The analysis board now supports legal move selection, captures, check/checkmate/stalemate detection, castling, en passant, FEN display, move history and undo through Chesslib. Promotion currently uses the first legal promotion option; a dedicated promotion picker is still needed. Live feeds, account imports, Stockfish, AI chat and automated tests remain to be implemented. The board currently uses Unicode piece glyphs while the supplied custom piece artwork is being prepared for Android resources. This repository has not yet been verified through a successful Android build.
 
 ## Build
 
