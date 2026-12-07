@@ -206,48 +206,183 @@ private fun Games() {
 }
 @Composable
 private fun Analysis() {
-    var selected by remember { mutableStateOf("e4") }
-    val board = listOf(
-        listOf("♜","♞","♝","♛","♚","♝","♞","♜"),
-        listOf("♟","♟","♟","♟","♟","♟","♟","♟"),
-        listOf("","","","","","","",""), listOf("","","","","","","",""),
-        listOf("","","","","","","",""), listOf("","","","","","","",""),
-        listOf("♙","♙","♙","♙","♙","♙","♙","♙"),
-        listOf("♖","♘","♗","♕","♔","♗","♘","♖")
-    )
+    var fen by remember { mutableStateOf(com.github.bhlangonijr.chesslib.Board().getFen()) }
+    var selected by remember { mutableStateOf<String?>(null) }
+    var history by remember { mutableStateOf(listOf<String>()) }
+    var moveText by remember { mutableStateOf(listOf<String>()) }
+    val board = remember(fen) {
+        com.github.bhlangonijr.chesslib.Board().apply { loadFromFen(fen) }
+    }
+    val legalMoves = board.legalMoves()
+    val legalTargets = remember(fen, selected) {
+        if (selected == null) emptySet()
+        else legalMoves.filter { it.from.toString().equals(selected, true) }
+            .map { it.to.toString().lowercase() }.toSet()
+    }
+    val sideLabel = if (board.getSideToMove().name == "WHITE") "Beyaz" else "Siyah"
+    val gameStatus = when {
+        board.isMated() -> "Şah mat"
+        board.isStaleMate() -> "Pat"
+        board.isKingAttacked() -> "$sideLabel şah altında"
+        else -> "$sideLabel oynuyor"
+    }
+
+    fun resetBoard() {
+        val fresh = com.github.bhlangonijr.chesslib.Board()
+        fen = fresh.getFen()
+        selected = null
+        history = emptyList()
+        moveText = emptyList()
+    }
+
+    fun tapSquare(square: String) {
+        val piece = board.getPiece(com.github.bhlangonijr.chesslib.Square.valueOf(square.uppercase()))
+        if (selected != null && square in legalTargets) {
+            val move = legalMoves.firstOrNull {
+                it.from.toString().equals(selected, true) &&
+                    it.to.toString().equals(square, true)
+            }
+            if (move != null) {
+                val before = fen
+                val movingSide = sideLabel
+                board.doMove(move)
+                history = history + before
+                moveText = moveText + "$movingSide: ${move}"
+                fen = board.getFen()
+                selected = null
+                return
+            }
+        }
+        val isOwnPiece = piece != com.github.bhlangonijr.chesslib.Piece.NONE &&
+            piece.name.startsWith(if (sideLabel == "Beyaz") "WHITE_" else "BLACK_")
+        selected = if (isOwnPiece) square else null
+    }
+
     Page {
-        PageHeader("STOCKFISH ANALİZİ", "Analiz tahtası")
-        Text("Başlangıç pozisyonu", color = Cream, fontWeight = FontWeight.SemiBold)
-        Column(Modifier.fillMaxWidth().aspectRatio(1f).background(Panel, RoundedCornerShape(8.dp)).padding(3.dp)) {
-            board.forEachIndexed { r, rank ->
+        PageHeader("TAHTA STÜDYOSU", "Analiz tahtası")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("BAŞLANGIÇ POZİSYONU / FEN", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(gameStatus, color = Cream, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            }
+            TextButton(onClick = { resetBoard() }) { Text("Yeni oyun", color = Gold) }
+        }
+        Column(
+            Modifier.fillMaxWidth().aspectRatio(1f)
+                .background(Color(0xFF82976A), RoundedCornerShape(5.dp)).padding(2.dp)
+        ) {
+            for (rank in 7 downTo 0) {
                 Row(Modifier.weight(1f)) {
-                    rank.forEachIndexed { c, piece ->
-                        val square = "${'a' + c}${8 - r}"
-                        val light = (r + c) % 2 == 0
+                    for (file in 0..7) {
+                        val square = "${'a' + file}${rank + 1}"
+                        val piece = board.getPiece(
+                            com.github.bhlangonijr.chesslib.Square.valueOf(square.uppercase())
+                        )
+                        val isLight = (rank + file) % 2 == 1
+                        val isSelected = selected == square
+                        val isTarget = square in legalTargets
+                        val base = if (isLight) Color(0xFFEEEED2) else Color(0xFF82976A)
+                        val squareColor = when {
+                            isSelected -> Color(0xFFE7C65A)
+                            isTarget -> if (isLight) Color(0xFFC9D6A5) else Color(0xFF6E8756)
+                            else -> base
+                        }
                         Box(
                             Modifier.weight(1f).fillMaxHeight()
-                                .background(if (selected == square) Color(0xFF9B824A) else if (light) Color(0xFFE3D8C3) else Color(0xFF806B53))
-                                .clickable { selected = square },
+                                .background(squareColor)
+                                .clickable { tapSquare(square) },
                             contentAlignment = Alignment.Center
                         ) {
-                            if (piece.isNotEmpty()) Text(piece, color = if (piece in listOf("♙","♖","♘","♗","♕","♔")) Color(0xFFF9F6EF) else Color(0xFF171717), fontSize = 26.sp)
+                            if (piece != com.github.bhlangonijr.chesslib.Piece.NONE) {
+                                Text(
+                                    pieceGlyph(piece.name),
+                                    color = Color(0xFF171717),
+                                    fontSize = 29.sp,
+                                    lineHeight = 30.sp
+                                )
+                            } else if (isTarget) {
+                                Box(
+                                    Modifier.fillMaxSize(0.25f)
+                                        .background(Color(0x66504B36), RoundedCornerShape(50))
+                                )
+                            }
+                            if (file == 0) {
+                                Text(
+                                    "${rank + 1}",
+                                    Modifier.align(Alignment.TopStart).padding(start = 2.dp, top = 1.dp),
+                                    color = if (isLight) Color(0xFF82976A) else Color(0xFFEEEED2),
+                                    fontSize = 8.sp, fontWeight = FontWeight.Bold
+                                )
+                            }
+                            if (rank == 0) {
+                                Text(
+                                    "${'a' + file}",
+                                    Modifier.align(Alignment.BottomEnd).padding(end = 2.dp, bottom = 0.dp),
+                                    color = if (isLight) Color(0xFF82976A) else Color(0xFFEEEED2),
+                                    fontSize = 8.sp, fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { selected = "e4" }, modifier = Modifier.weight(1f)) { Text("Sıfırla", color = Gold) }
-            Button(onClick = {}, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Bg)) { Text("Analiz et") }
+            OutlinedButton(
+                onClick = {
+                    if (history.isNotEmpty()) {
+                        fen = history.last()
+                        history = history.dropLast(1)
+                        moveText = moveText.dropLast(1)
+                        selected = null
+                    }
+                },
+                enabled = history.isNotEmpty(),
+                modifier = Modifier.weight(1f)
+            ) { Text("↶ Geri al", color = Gold) }
+            OutlinedButton(onClick = { selected = null }, modifier = Modifier.weight(1f)) {
+                Text("Seçimi temizle", color = Gold)
+            }
+            Button(
+                onClick = { resetBoard() }, modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Bg)
+            ) { Text("Sıfırla") }
         }
         Surface(color = Panel, shape = RoundedCornerShape(14.dp)) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("MOTOR DEĞERLENDİRMESİ", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                Text("Motor henüz bağlanmadı", color = Cream, fontWeight = FontWeight.SemiBold)
-                Text("Seçili kare: $selected · Tahta şu anda görsel prototiptir; hamle kuralları ve Stockfish bağlantısı eklenecek.", color = Muted, fontSize = 11.sp)
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("POZİSYON BİLGİSİ", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text("Sıra: $sideLabel · $gameStatus", color = Cream, fontWeight = FontWeight.SemiBold)
+                Text("FEN", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(fen, color = Muted, fontSize = 10.sp)
+                Text("HAMLE GEÇMİŞİ", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (moveText.isEmpty()) "Henüz hamle yapılmadı." else moveText.takeLast(12).joinToString("  ·  "),
+                    color = Muted, fontSize = 11.sp
+                )
+                Text(
+                    "Yasal hamleler, şah kontrolü, rok, geçerken alma ve terfi satranç kuralları kütüphanesiyle doğrulanır. Terfi hamleleri şu an otomatik vezire dönüşür.",
+                    color = Muted, fontSize = 10.sp
+                )
             }
         }
+        Text("Stockfish bağlantısı henüz eklenmedi; bu ekrandaki hamle doğrulaması satranç kuralları kütüphanesiyle yapılır.", color = Muted, fontSize = 10.sp)
     }
+}
+
+private fun pieceGlyph(piece: String): String = when (piece) {
+    "WHITE_KING" -> "♔"
+    "WHITE_QUEEN" -> "♕"
+    "WHITE_ROOK" -> "♖"
+    "WHITE_BISHOP" -> "♗"
+    "WHITE_KNIGHT" -> "♘"
+    "WHITE_PAWN" -> "♙"
+    "BLACK_KING" -> "♚"
+    "BLACK_QUEEN" -> "♛"
+    "BLACK_ROOK" -> "♜"
+    "BLACK_BISHOP" -> "♝"
+    "BLACK_KNIGHT" -> "♞"
+    "BLACK_PAWN" -> "♟"
+    else -> ""
 }
 @Composable
 private fun Coach() {
