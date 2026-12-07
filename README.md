@@ -8,16 +8,20 @@ An Android chess companion combining a locally running Stockfish engine with an 
 - **Interactive analysis board:** explore legal variations without changing the source game.
 - **Game archive review:** import public Chess.com and Lichess games where permitted by their APIs and terms.
 - **Local engine:** run Stockfish on-device; show evaluations, principal variations and MultiPV candidates.
-- **AI explanations:** send verified engine output and position context to an online language model for clear explanations.
+- **AI explanations:** send verified engine output and position context to a language model for clear explanations.
+
+## AI provider settings
+
+The app includes a settings screen for separate Gemini, DeepSeek, Groq and custom OpenAI-compatible provider credentials. User-entered values are encrypted locally with AES/GCM using an Android Keystore-protected key. Provider API transport, connectivity tests, model fallback and server-side proxy support are not yet implemented. Never commit real API keys to the repository. For production multi-device use, route requests through a secure backend rather than exposing credentials.
 
 ## Architecture
 
 - Android app: Kotlin + Jetpack Compose
 - Chess rules and PGN/FEN: dedicated chess-rules layer
 - Engine: Stockfish via UCI, integrated locally (JNI/native process to be selected after device profiling)
-- Persistence: Room
-- Online services: repository interfaces with provider-specific adapters
-- AI: backend-mediated API; never ship provider secrets in the APK
+- Persistence: Room (planned)
+- Online services: provider-specific adapters (planned)
+- AI: provider adapter layer (planned)
 
 ## Development principles
 
@@ -26,10 +30,11 @@ An Android chess companion combining a locally running Stockfish engine with an 
 3. Keep live broadcast state separate from user analysis variations.
 4. Respect Chess.com/Lichess API limits, access rules and broadcast licensing.
 5. Live move suggestions are disabled for a user's ongoing rated games; coaching is for broadcasts, completed games and independent analysis.
+6. Keep user API credentials out of source control, logs and analytics.
 
 ## Status
 
-Initial Android application scaffold. Engine, provider integrations, AI backend and automated tests are planned modules, not yet implemented.
+Initial Android foundation with provider-settings UI and encrypted local credential storage. Provider API clients, connectivity testing, AI chat, Stockfish integration, broadcast feeds and automated tests remain to be implemented. This repository has not yet been verified through a successful Android build.
 
 ## Build
 
