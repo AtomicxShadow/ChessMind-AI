@@ -30,4 +30,10 @@ android {
     namespace = "com.chessmind.shared"
     compileSdk = 35
     defaultConfig { minSdk = 26 }
+
+    // Keep Java bytecode target aligned with Kotlin's JVM 17 target.
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
 }
