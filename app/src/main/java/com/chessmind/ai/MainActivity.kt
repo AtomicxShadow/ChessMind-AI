@@ -91,7 +91,7 @@ private fun AiSettingsScreen(keyStore: SecureApiKeyStore, onBack: () -> Unit) {
 
     LaunchedEffect(provider) {
         apiKey = keyStore.get(provider.name).orEmpty()
-        model = if (provider == AiProvider.CUSTOM) "" else provider.defaultModel
+        model = keyStore.get(provider.name + "_MODEL") ?: provider.defaultModel
         savedMessage = if (apiKey.isNotBlank()) "Bu sağlayıcı için kayıtlı anahtar bulundu." else ""
     }
 
